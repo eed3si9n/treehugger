@@ -469,7 +469,7 @@ trait Types extends api.Types { self: Forest =>
    *   ...
    */
   abstract class TypeRef(val pre: Type, val sym: Symbol, val args: List[Type]) extends Type {
-    private var normalized: Type      = null
+    @volatile private var normalized: Type = null
     override def prefix: Type         = pre
     override def typeArgs: List[Type] = args
 
@@ -1013,5 +1013,7 @@ trait Types extends api.Types { self: Forest =>
    */
   final val maxTostringRecursions = 50
 
-  private var tostringRecursions = 0
+  private val _tostringRecursions = new ThreadLocal[Int] { override def initialValue(): Int = 0 }
+  private def tostringRecursions: Int = _tostringRecursions.get()
+  private def tostringRecursions_=(n: Int): Unit = _tostringRecursions.set(n)
 }
