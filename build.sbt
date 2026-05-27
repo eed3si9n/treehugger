@@ -27,6 +27,14 @@ val library = (project in file("library"))
     // ,sourceDirectory in (Pamflet, pf) := (baseDirectory in ThisBuild).value / "docs"
   )
 
+lazy val docs = project
+  .in(file("treehugger-docs"))
+  .enablePlugins(MdocPlugin)
+  .dependsOn(library)
+  .settings(
+    publish / skip     := true,
+  )
+
 lazy val root = (project in file("."))
   .aggregate(library)
   .settings(commonSettings)
