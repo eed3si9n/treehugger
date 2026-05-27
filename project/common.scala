@@ -5,7 +5,7 @@ object Common {
 
   val docSettings: Seq[Def.Setting[_]] = Seq(
     // scaladoc fix
-    unmanagedClasspath in Compile += Attributed.blank(file("doesnotexist"))
+    Compile / unmanagedClasspath += Attributed.blank(file("doesnotexist"))
 
     // scaladoc for 2.8.1 keeps failing, so run package-doc manually, copy it to `scaladoc` folder
     // and uncomment the following
@@ -29,16 +29,7 @@ object Common {
           <url>http://eed3si9n.com</url>
         </developer>
       </developers>),
-    publishMavenStyle                        := true,
-    publishArtifact in (Compile, packageBin) := true,
-    publishArtifact in Test                  := false,
-    publishTo                                := {
-      val nexus = "https://oss.sonatype.org/"
-      if (version.value.trim.endsWith("SNAPSHOT"))
-        Some("snapshots" at nexus + "content/repositories/snapshots")
-      else
-        Some("staging" at nexus + "service/local/staging/deploy/maven2")
-    },
+    publishMavenStyle    := true,
     pomIncludeRepository := { x => false }
   )
 }
