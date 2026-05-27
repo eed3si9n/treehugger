@@ -3,7 +3,6 @@ import Dependencies._
 
 ThisBuild / crossScalaVersions := List("2.12.21", "2.13.18", "3.3.7")
 ThisBuild / organization       := "com.eed3si9n"
-ThisBuild / version            := "0.5.1-SNAPSHOT"
 ThisBuild / homepage           := Some(url("http://eed3si9n.com/treehugger"))
 ThisBuild / licenses           := Seq(
   "MIT License" -> url("http://www.opensource.org/licenses/mit-license.php")
@@ -12,16 +11,15 @@ ThisBuild / description := "a library to code Scala programmatically."
 ThisBuild / scalacOptions += "-deprecation"
 
 val commonSettings = Seq(
-  Test / parallelExecution   := false,
-  scalafmtOnCompile          := true,
-  initialCommands in console :=
+  Test / parallelExecution  := false,
+  scalafmtOnCompile         := true,
+  console / initialCommands :=
     """import treehugger.forest._
       |import definitions._
       |import treehuggerDSL._""".stripMargin
 ) ++ sonatypeSettings
 
-val library = project
-  .in(file("library"))
+val library = (project in file("library"))
   .settings(commonSettings)
   .settings(
     name := "treehugger",
@@ -29,22 +27,17 @@ val library = project
     // ,sourceDirectory in (Pamflet, pf) := (baseDirectory in ThisBuild).value / "docs"
   )
 
-val bridge = project
-  .in(file("bridge"))
-  .dependsOn(library)
+lazy val root = (project in file("."))
+  .aggregate(library)
   .settings(commonSettings)
-
-lazy val root = project
-  .in(file("."))
-  .aggregate(library, bridge)
-  .settings(commonSettings)
-  .enablePlugins(ScalaUnidocPlugin)
   .settings(
-    unidocProjectFilter in (ScalaUnidoc, unidoc)           := inAnyProject -- inProjects(bridge),
-    unidocConfigurationFilter in (TestScalaUnidoc, unidoc) := inConfigurations(Compile, Test)
-  )
-  .settings(
-    name               := "treehugger",
+    name               := "treehugger-root",
     publish / skip     := true,
     crossScalaVersions := Nil,
   )
+
+ThisBuild / publishTo := {
+  val centralSnapshots = "https://central.sonatype.com/repository/maven-snapshots/"
+  if (version.value.endsWith("-SNAPSHOT")) Some("central-snapshots" at centralSnapshots)
+  else localStaging.value
+}
