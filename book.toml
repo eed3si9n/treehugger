@@ -1,0 +1,19 @@
+[book]
+authors = ["Eugene Yokota"]
+language = "en"
+multilingual = false
+src = "treehugger-docs/target/mdoc"
+title = "treehugger.scala"
+
+[output.html]
+theme = "theme"
+default-theme = "light"
+additional-css = [
+  "docs/custom-202602.css",
+  "docs/mdbook-admonish.css"
+]
+
+[preprocessor.variables]
+
+[preprocessor.variables.variables]
+version = "0.5.0"
