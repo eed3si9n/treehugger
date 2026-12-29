@@ -10,8 +10,13 @@ jobs:
         include:
           - os: ubuntu-latest
             java: 8
+            projects: libraryJVM
           - os: ubuntu-latest
             java: 11
+            projects: libraryJVM
+          - os: ubuntu-latest
+            java: 11
+            projects: libraryNative
     runs-on: ${{ matrix.os }}
     env:
       # define Java options for both official sbt and sbt-extras
@@ -30,5 +35,5 @@ jobs:
       uses: sbt/setup-sbt@v1
     - name: Build and test
       run: |
-        sbt -v +test
+        sbt -v "+${{ matrix.projects }}/test"
         rm -rf "$HOME/.ivy2/local" || true

@@ -19,24 +19,29 @@ val commonSettings = Seq(
       |import treehuggerDSL._""".stripMargin
 ) ++ sonatypeSettings
 
-val library = (project in file("library"))
+lazy val library = crossProject(JVMPlatform, NativePlatform)
+  .crossType(CrossType.Pure)
+  .in(file("library"))
   .settings(commonSettings)
   .settings(
     name := "treehugger",
-    libraryDependencies ++= libDeps(scalaVersion.value)
+    libraryDependencies ++= libDeps.value
     // ,sourceDirectory in (Pamflet, pf) := (baseDirectory in ThisBuild).value / "docs"
   )
+
+lazy val libraryJVM    = library.jvm
+lazy val libraryNative = library.native
 
 lazy val docs = project
   .in(file("treehugger-docs"))
   .enablePlugins(MdocPlugin)
-  .dependsOn(library)
+  .dependsOn(libraryJVM)
   .settings(
     publish / skip     := true,
   )
 
 lazy val root = (project in file("."))
-  .aggregate(library)
+  .aggregate(libraryJVM, libraryNative)
   .settings(commonSettings)
   .settings(
     name               := "treehugger-root",
