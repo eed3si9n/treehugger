@@ -15,12 +15,6 @@ Setup
 libraryDependencies += "com.eed3si9n" %% "treehugger" % "{{version}}"
 ```
 
-For [Scala Native](https://scala-native.org/) projects, use `%%%`:
-
-```scala
-libraryDependencies += "com.eed3si9n" %%% "treehugger" % "{{version}}"
-```
-
 Links
 -----
 
