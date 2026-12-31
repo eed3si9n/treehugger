@@ -776,18 +776,25 @@ trait Definitions extends api.StandardDefinitions { self: Forest =>
       fullname.toTermName
     )
 
-    private def getModuleOrClass(path: Name, len: Int): Symbol =
-      symbolCache.getOrElseUpdate(
-        path, {
-          val point = path lastPos ('.', len - 1)
-          val owner =
-            if (point > 0) getModuleOrClass(path.toTermName, point).moduleClass
-            else RootClass
-          val name = path subName (point + 1, len)
-          if (path.isTypeName) owner.newClass(name.toTypeName)
-          else owner.newModule(name.toTermName)
+    private def getModuleOrClass(path: Name, len: Int): Symbol = {
+      val pathPrefix = path.subName(0, len)
+      symbolCache.synchronized {
+        symbolCache.get(pathPrefix) match {
+          case Some(sym) => sym
+          case None      =>
+            val lastDot: Int      = pathPrefix.lastPos('.', len - 1)
+            val namespace: Symbol =
+              if (lastDot > 0) getModuleOrClass(pathPrefix.toTermName, lastDot).moduleClass
+              else RootClass
+            val lastSegment: Name = pathPrefix.subName(lastDot + 1, len)
+            val sym: Symbol       =
+              if (pathPrefix.isTypeName) namespace.newClass(lastSegment.toTypeName)
+              else namespace.newModule(lastSegment.toTermName)
+            symbolCache.update(pathPrefix, sym)
+            sym
         }
-      )
+      }
+    }
 
     def getMember(owner: Symbol, name: Name): Symbol = {
       if (owner == NoSymbol) NoSymbol

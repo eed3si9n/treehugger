@@ -80,9 +80,14 @@ where `tycon` is the type constructor Type.                                   $b
   Import clauses are written as
     `IMPORT(sym)` or `IMPORT("scala.collection.mutable")`.                    $import1
     `IMPORT(sym, "Map", ...)` and `IMPORT("scala.collection.mutable", "Map", ...)`
-limit them to some members.                                                   $import2
-    Using `RENAME("x") ==> "y"`, a member can be renamed as
-`IMPORT(sym, RENAME("Map") ==> "MutableMap")` or be suppressed.               $import3
+
+  limit them to some members.                                                 $import2
+  Using `RENAME("x") ==> "y"`, a member can be renamed as
+    `IMPORT(sym, RENAME("Map") ==> "MutableMap")` or be suppressed.           $import3
+  Multi-level `String` imports cache each prefix segment
+    under its own key.                                                        $import4
+  Concurrent lookups sharing a package prefix reuse the
+    same owner symbol.                                                        $import5
                                                                               """
 
   import treehugger.forest._
@@ -249,4 +254,59 @@ limit them to some members.                                                   $i
     IMPORT(MutablePackage, RENAME("Map") ==> "MutableMap") must print_as(
       "import scala.collection.mutable.{Map => MutableMap}"
     )
+
+  def import4 = {
+    val importSchema = IMPORT("org.apache.avro.Schema")
+    val schemaClass  = definitions.getClass(newTypeName("org.apache.avro.Schema"))
+    val schemaModule = definitions.getModule(newTermName("org.apache.avro.Schema"))
+    val parserClass  = definitions.getClass(newTypeName("org.apache.avro.Parser"))
+
+    (importSchema must print_as("import org.apache.avro.Schema")) and
+      (schemaClass.fullName must_== "org.apache.avro.Schema") and
+      (schemaModule.fullName must_== "org.apache.avro.Schema") and
+      (parserClass.owner must be_==(schemaClass.owner))
+  }
+
+  def import5 = {
+    import java.util.concurrent.atomic.AtomicInteger
+
+    val rounds     = 500
+    val mismatches = (0 until rounds).count { i =>
+      val pkg                    = s"com.race$i.sub"
+      val gate                   = new AnyRef
+      val ready                  = new AtomicInteger(0)
+      @volatile var symA: Symbol = NoSymbol
+      @volatile var symB: Symbol = NoSymbol
+
+      def awaitStart(): Unit = gate.synchronized {
+        if (ready.incrementAndGet() >= 2) gate.notifyAll()
+        else {
+          val deadline = System.currentTimeMillis() + 2000L
+          while (ready.get() < 2 && System.currentTimeMillis() < deadline)
+            gate.wait(50L)
+        }
+      }
+
+      val tA = new Thread(new Runnable {
+        def run(): Unit = {
+          awaitStart()
+          symA = definitions.getClass(newTypeName(s"$pkg.A"))
+        }
+      })
+      val tB = new Thread(new Runnable {
+        def run(): Unit = {
+          awaitStart()
+          symB = definitions.getClass(newTypeName(s"$pkg.B"))
+        }
+      })
+
+      tA.start()
+      tB.start()
+      tA.join(5000L)
+      tB.join(5000L)
+      (symA eq NoSymbol) || (symB eq NoSymbol) || (symA.owner ne symB.owner)
+    }
+    mismatches must_== 0
+  }
+
 }
