@@ -86,6 +86,8 @@ where `tycon` is the type constructor Type.                                   $b
     `IMPORT(sym, RENAME("Map") ==> "MutableMap")` or be suppressed.           $import3
   Multi-level `String` imports cache each prefix segment
     under its own key.                                                        $import4
+  Concurrent lookups sharing a package prefix reuse the
+    same owner symbol.                                                        $import5
                                                                               """
 
   import treehugger.forest._
@@ -264,4 +266,47 @@ where `tycon` is the type constructor Type.                                   $b
       (schemaModule.fullName must_== "org.apache.avro.Schema") and
       (parserClass.owner must be_==(schemaClass.owner))
   }
+
+  def import5 = {
+    import java.util.concurrent.atomic.AtomicInteger
+
+    val rounds     = 500
+    val mismatches = (0 until rounds).count { i =>
+      val pkg                    = s"com.race$i.sub"
+      val gate                   = new AnyRef
+      val ready                  = new AtomicInteger(0)
+      @volatile var symA: Symbol = NoSymbol
+      @volatile var symB: Symbol = NoSymbol
+
+      def awaitStart(): Unit = gate.synchronized {
+        if (ready.incrementAndGet() >= 2) gate.notifyAll()
+        else {
+          val deadline = System.currentTimeMillis() + 2000L
+          while (ready.get() < 2 && System.currentTimeMillis() < deadline)
+            gate.wait(50L)
+        }
+      }
+
+      val tA = new Thread(new Runnable {
+        def run(): Unit = {
+          awaitStart()
+          symA = definitions.getClass(newTypeName(s"$pkg.A"))
+        }
+      })
+      val tB = new Thread(new Runnable {
+        def run(): Unit = {
+          awaitStart()
+          symB = definitions.getClass(newTypeName(s"$pkg.B"))
+        }
+      })
+
+      tA.start()
+      tB.start()
+      tA.join(5000L)
+      tB.join(5000L)
+      (symA eq NoSymbol) || (symB eq NoSymbol) || (symA.owner ne symB.owner)
+    }
+    mismatches must_== 0
+  }
+
 }
