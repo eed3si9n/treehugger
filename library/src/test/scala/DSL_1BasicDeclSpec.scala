@@ -80,9 +80,12 @@ where `tycon` is the type constructor Type.                                   $b
   Import clauses are written as
     `IMPORT(sym)` or `IMPORT("scala.collection.mutable")`.                    $import1
     `IMPORT(sym, "Map", ...)` and `IMPORT("scala.collection.mutable", "Map", ...)`
-limit them to some members.                                                   $import2
-    Using `RENAME("x") ==> "y"`, a member can be renamed as
-`IMPORT(sym, RENAME("Map") ==> "MutableMap")` or be suppressed.               $import3
+
+  limit them to some members.                                                 $import2
+  Using `RENAME("x") ==> "y"`, a member can be renamed as
+    `IMPORT(sym, RENAME("Map") ==> "MutableMap")` or be suppressed.           $import3
+  Multi-level `String` imports cache each prefix segment
+    under its own key.                                                        $import4
                                                                               """
 
   import treehugger.forest._
@@ -249,4 +252,16 @@ limit them to some members.                                                   $i
     IMPORT(MutablePackage, RENAME("Map") ==> "MutableMap") must print_as(
       "import scala.collection.mutable.{Map => MutableMap}"
     )
+
+  def import4 = {
+    val importSchema = IMPORT("org.apache.avro.Schema")
+    val schemaClass  = definitions.getClass(newTypeName("org.apache.avro.Schema"))
+    val schemaModule = definitions.getModule(newTermName("org.apache.avro.Schema"))
+    val parserClass  = definitions.getClass(newTypeName("org.apache.avro.Parser"))
+
+    (importSchema must print_as("import org.apache.avro.Schema")) and
+      (schemaClass.fullName must_== "org.apache.avro.Schema") and
+      (schemaModule.fullName must_== "org.apache.avro.Schema") and
+      (parserClass.owner must be_==(schemaClass.owner))
+  }
 }
