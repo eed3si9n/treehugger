@@ -43,7 +43,7 @@ Alternatively, `INFIX(sym|"op", arg, ...)` can be called with righ-hand side arg
 LIT(1) INFIX("+", LIT(2))    // 1 + 2
 ```
 
-For commonly used operations treehugger DSL defines some built-in operators, which will be covered [later](stdlib.html):
+For commonly used operations treehugger DSL defines some built-in operators, which will be covered [later](stdlib.md):
 
 ```scala
 LIT(1) INT_+ LIT(2)          // 1 + 2
